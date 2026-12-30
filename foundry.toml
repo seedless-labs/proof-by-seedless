@@ -7,3 +7,4 @@ solc_version = "0.8.28"
 evm_version = "cancun"
 optimizer = true
 optimizer_runs = 10000
+via_ir = true
