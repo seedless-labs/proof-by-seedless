@@ -25,7 +25,7 @@ const home = go((from = '') => {
     field('link', 'payment link or your wallet address', { placeholder: 'paste it here', value: from, onkeydown: e => { if (e.key === 'Enter') document.querySelector('.main').click() } }),
     note(from ? 'this is your seedless address, press the button to see your payments' : 'we never ask for your keys, and we never move your money'),
     mine.length ? card(mine.map((m, i) => el('button', { class: 'row', type: 'button', onclick: () => open(i) }, el('div', { class: 'grow' }, el('b', {}, m.record.header.company), el('small', {}, things(m.record.payments.length, 'payment'))), el('b', {}, m.signed ? 'signed' : 'waiting')))) : null,
-  ], [btn('find my payments', busy('looking…', lookup)), quiet('try it with a sample', trySample), el('a', { class: 'quiet', href: '/year' }, 'i run a company: 1099 check')])
+  ], [btn('find my payments', busy('looking…', lookup)), quiet('try it with a sample', trySample), el('a', { class: 'quiet', href: '/year' }, 'i run a company: 1099 check'), el('a', { class: 'quiet', href: '/plans' }, 'plans')])
 })
 async function lookup() {
   if (!val('link')) throw plain('paste a payment link or your wallet address first')
@@ -81,7 +81,8 @@ const ready = go(async i => {
   const link = `${location.origin}/p#${await pack({ file: share(r, m.on), ...(m.sig && { sig: m.sig }) })}`
   show('for you', r.header.sample, [badge('good'), h('your proof is ready'), p('send it to a landlord, a visa office or a bank'),
     card(row(things(shown.length, 'payment'), `signed by ${r.header.company}`, total(shown))),
-    note(left ? `${things(left, 'payment')} and your wallet address stay hidden, so nobody can look them up` : 'your wallet address stays hidden, so nobody can look up your other payments')],
+    note(left ? `${things(left, 'payment')} and your wallet address stay hidden, so nobody can look them up` : 'your wallet address stays hidden, so nobody can look up your other payments'),
+    el('a', { class: 'card go', href: 'https://www.seedlesslabs.xyz/download', target: '_blank', rel: 'noopener' }, el('b', {}, 'need it in your bank?'), el('small', {}, 'seedless sends usdc to a nigerian bank account'))],
   [r.header.sample ? btn('see it as the landlord', () => { location.href = link }) : btn('copy my proof link', copy('copy my proof link', link)), quiet('make it a paper document', () => paper(i, link)), quiet('change what i show', () => choose(i))])
 })
 const code = text => {
@@ -230,5 +231,11 @@ const result = go(r => {
   [btn('save the list', save), quiet('change my answers', () => people(r))])
 })
 
-const route = () => { clearInterval(timer); const t = location.hash.slice(1), at = location.pathname.replace(/\/$/, ''); at === '/sign' ? company(t) : at === '/p' ? reader(t) : at === '/year' ? year() : home(/^w=[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(t) ? t.slice(2) : '') }
+const plans = go(() => show('plans', false, [h('free while we grow'), p('everything here is free today. the paid plans open later'),
+  card(row('one proof', 'pick your months, share a link, print it', 'free')),
+  card(row('visa or rental pack', 'a full year from every company that paid you, in one file', '$19'), row('coming soon', null, 'one time')),
+  card(row('company', 'sign for up to 25 people, with the 1099 check', '$199'), row('coming soon', null, 'per year')),
+  note('a landlord, bank or visa office never pays to check a proof')], [btn('make a proof', () => { location.href = '/' }), el('a', { class: 'quiet', href: '/year' }, 'i run a company: 1099 check')]))
+
+const route = () => { clearInterval(timer); const t = location.hash.slice(1), at = location.pathname.replace(/\/$/, ''); at === '/sign' ? company(t) : at === '/p' ? reader(t) : at === '/year' ? year() : at === '/plans' ? plans() : home(/^w=[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(t) ? t.slice(2) : '') }
 addEventListener('hashchange', route); route()

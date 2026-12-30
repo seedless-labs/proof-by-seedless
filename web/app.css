@@ -20,6 +20,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 :focus-visible{outline:3px solid #2FB6F5;outline-offset:2px}
 .main,.quiet{width:100%;border-radius:28px;font-weight:600}.main{min-height:56px;background:var(--so);color:var(--on);font-size:17px}.quiet{min-height:48px;color:var(--mu);font-size:15px}
 h1:focus-visible{outline:0}
+a.go{display:block;padding:14px 18px;color:inherit;text-decoration:none}.go b,.go small{display:block}.go small{font-size:14px;color:var(--mu)}
 a.quiet{display:grid;place-items:center;text-decoration:none}
 .pick{display:flex;gap:6px;padding:0 0 14px}.pick button{flex:1;min-height:44px;padding:4px 6px;border-radius:14px;border:1px solid var(--off);font-size:14px;font-weight:600;line-height:1.2}.pick [aria-pressed=true]{background:var(--so);color:var(--on);border-color:var(--so)}.who+.who{margin-top:10px}
 footer{margin-top:auto;position:sticky;bottom:0;background:var(--bg);padding:16px 0 max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
