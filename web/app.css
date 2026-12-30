@@ -23,7 +23,7 @@ h1:focus-visible{outline:0}
 a.quiet{display:grid;place-items:center;text-decoration:none}
 .pick{display:flex;gap:6px;padding:0 0 14px}.pick button{flex:1;min-height:44px;padding:4px 6px;border-radius:14px;border:1px solid var(--off);font-size:14px;font-weight:600;line-height:1.2}.pick [aria-pressed=true]{background:var(--so);color:var(--on);border-color:var(--so)}.who+.who{margin-top:10px}
 footer{margin-top:auto;position:sticky;bottom:0;background:var(--bg);padding:16px 0 max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
-#err{margin:16px 0 0;color:var(--no);font-size:15px}#err:empty{display:none}
+#err{margin:0;color:var(--no);font-size:15px}#err:empty{display:none}
 .field{margin-top:22px}.field label{display:block;font-size:15px;font-weight:600;margin-bottom:8px}
 input{width:100%;height:56px;border-radius:18px;border:1px solid var(--off);background:var(--sf);color:var(--tx);font:inherit;font-size:17px;padding:0 16px}input::placeholder{color:var(--mu);opacity:1}
 .note{display:flex;gap:10px;margin-top:18px;font-size:14px;color:var(--mu)}
@@ -31,3 +31,7 @@ input{width:100%;height:56px;border-radius:18px;border:1px solid var(--off);back
 .sw{width:52px;height:32px;border-radius:16px;background:var(--off);position:relative;flex:none}.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}.on .sw{background:#0A7A41}.on .sw::after{transform:translateX(20px)}
 code{display:block;font:500 14px/1.5 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.paper{background:#fff;color:#0b2545;border:1px solid var(--bd);border-radius:14px;margin-top:22px;padding:22px 20px}
+.paper h2{margin:0;font-size:24px;letter-spacing:-.4px}.paper p{margin:8px 0 0;font-size:14px;color:#3D4A5C}.paper table{width:100%;border-collapse:collapse;margin-top:16px;font-size:14px}.paper td,.paper th{text-align:left;padding:8px 0;border-bottom:1px solid #DDE4EC;font-weight:500;overflow-wrap:anywhere}.paper td:last-child,.paper th:last-child{text-align:right;font-variant-numeric:tabular-nums}.paper .sum{font-weight:700}
+.qr{display:block;width:100%;max-width:300px;margin:18px auto 0}.paper .mark{color:#8A5300;font-weight:700}
+@media print{@page{size:A4;margin:18mm}body{background:#fff}#app{max-width:none;min-height:0;padding:0}header,footer,.sample,.off-paper{display:none!important}.paper{border:0;margin:0;padding:0}.paper h2{font-size:28px}.paper p,.paper table{font-size:15px}.qr{max-width:none;width:105mm}}

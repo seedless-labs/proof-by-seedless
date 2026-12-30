@@ -2,6 +2,7 @@
 import { createRecord, share, rootOf, rootOfShared } from '../lib/record.mjs'
 import { pub, abi, ZERO, SIGN, message, newSeed, keyFrom, askPrecompile, walletMessage, cleanDomain, websiteConfirms, DNS_NAME, dnsLine } from '../lib/pq.mjs'
 import { payees, summary, sheet, LIMIT } from '../lib/year.mjs'
+import encodeQR from 'qr'
 import { pack, unpack } from './link.js'
 import { wallets } from './wallets.js'
 import { el, h, p, badge, card, row, note, point, btn, quiet, field, val, show, oops, busy, plain, copy, day, cash, total, short, things, post } from './ui.js'
@@ -17,12 +18,12 @@ const paid = list => list.map(x => row(day(x.date), x.source?.chain && !x.source
 
 // ---------- worker ----------
 let draft = []
-const home = go(() => {
+const home = go((from = '') => {
   const mine = store.get('mine', [])
   show('for you', false, [
     h('paid in crypto? prove it here'), p('paste a payment you received, we read the real amount for you'),
-    field('link', 'payment link or your wallet address', { placeholder: 'paste it here', onkeydown: e => { if (e.key === 'Enter') document.querySelector('.main').click() } }),
-    note('we never ask for your keys, and we never move your money'),
+    field('link', 'payment link or your wallet address', { placeholder: 'paste it here', value: from, onkeydown: e => { if (e.key === 'Enter') document.querySelector('.main').click() } }),
+    note(from ? 'this is your seedless address, press the button to see your payments' : 'we never ask for your keys, and we never move your money'),
     mine.length ? card(mine.map((m, i) => el('button', { class: 'row', type: 'button', onclick: () => open(i) }, el('div', { class: 'grow' }, el('b', {}, m.record.header.company), el('small', {}, things(m.record.payments.length, 'payment'))), el('b', {}, m.signed ? 'signed' : 'waiting')))) : null,
   ], [btn('find my payments', busy('looking…', lookup)), quiet('try it with a sample', trySample), el('a', { class: 'quiet', href: '/year' }, 'i run a company: 1099 check')])
 })
@@ -32,7 +33,7 @@ async function lookup() {
   const groups = Object.values(payments.reduce((m, x) => { (m[x.from + x.to] ??= []).push(x); return m }, {}))
   if (groups.length === 1) return add(groups[0])
   show('for you', false, [h(kind === 'tx' ? 'which one is you?' : 'who paid you?'), p(kind === 'tx' ? 'this payment went to more than one person' : 'pick the company, one proof covers one payer'),
-    card(groups.slice(0, 40).map(g => el('button', { class: 'row', type: 'button', onclick: () => { try { add(g) } catch (e) { oops(e.message) } } }, el('div', { class: 'grow' }, el('b', {}, kind === 'tx' ? short(g[0].to) : `from ${short(g[0].from)}`), el('small', {}, `${things(g.length, 'payment')}, last ${day(g[0].date)}`)), el('b', { class: 'num' }, total(g)))))], [quiet('back', home)])
+    card(groups.slice(0, 40).map(g => el('button', { class: 'row', type: 'button', onclick: () => { try { add(g) } catch (e) { oops(e.message) } } }, el('div', { class: 'grow' }, el('b', {}, kind === 'tx' ? short(g[0].to) : `from ${short(g[0].from)}`), el('small', {}, `${things(g.length, 'payment')}, last ${day(g[0].date)}`)), el('b', { class: 'num' }, total(g)))))], [quiet('back', () => home())])
 }
 function add(list) {
   const same = (a, b) => a.chain === b.chain && a.tx === b.tx && a.token === b.token
@@ -63,7 +64,7 @@ const wait = go(i => {
   const { record: r } = store.get('mine', [])[i], sample = r.header.sample
   show('for you', sample, [h('send this to your company'), p("they check the list and sign once, it's free for them"),
     card(row(r.header.company, `${things(r.payments.length, 'payment')} to sign`, 'waiting')), note('anyone with this link can see these payments, so send it only to them')],
-  sample ? [btn('see it as the company', async () => { location.href = await ask(r) })] : [btn('copy link for my company', copy('copy link for my company', () => ask(r))), quiet('back to my proofs', home)])
+  sample ? [btn('see it as the company', async () => { location.href = await ask(r) })] : [btn('copy link for my company', copy('copy link for my company', () => ask(r))), quiet('back to my proofs', () => home())])
   if (sample || !REGISTRY) return
   const look = async () => { const [k] = await pub.readContract({ address: REGISTRY, abi, functionName: 'companyFor', args: [r.root] }); if (k !== ZERO) { update(i, { signed: true }); choose(i) } }
   look().catch(() => {}); timer = setInterval(() => document.hidden || look().catch(() => {}), 8000)
@@ -73,7 +74,7 @@ const choose = go(i => {
   const flip = k => { update(i, { on: m.on.includes(k) ? m.on.filter(x => x !== k) : [...m.on, k] }); choose(i); document.querySelectorAll('.card button')[k]?.focus() }
   show('for you', r.header.sample, [badge('good'), h(`${r.header.company} signed`), p('choose what to show, the rest stays hidden'),
     card(r.payments.map((x, k) => { const on = m.on.includes(k); return el('button', { class: 'row' + (on ? ' on' : ''), type: 'button', role: 'switch', 'aria-checked': String(on), onclick: () => flip(k) }, el('div', { class: 'grow' }, el('b', {}, day(x.date)), el('small', {}, on ? cash(x.amount, x.token) : 'hidden')), el('span', { class: 'sw' })) }))],
-  [btn('make my proof link', () => m.on.length ? ready(i) : oops('turn on at least one payment')), n > 1 && m.on.length < n ? quiet('show all', () => { update(i, { on: r.payments.map((_, k) => k) }); choose(i) }) : quiet('back to my proofs', home)])
+  [btn('make my proof link', () => m.on.length ? ready(i) : oops('turn on at least one payment')), n > 1 && m.on.length < n ? quiet('show all', () => { update(i, { on: r.payments.map((_, k) => k) }); choose(i) }) : quiet('back to my proofs', () => home())])
 })
 const ready = go(async i => {
   const m = store.get('mine', [])[i], r = m.record, shown = m.on.map(k => r.payments[k]), left = r.payments.length - shown.length
@@ -81,7 +82,23 @@ const ready = go(async i => {
   show('for you', r.header.sample, [badge('good'), h('your proof is ready'), p('send it to a landlord, a visa office or a bank'),
     card(row(things(shown.length, 'payment'), `signed by ${r.header.company}`, total(shown))),
     note(left ? `${things(left, 'payment')} and your wallet address stay hidden, so nobody can look them up` : 'your wallet address stays hidden, so nobody can look up your other payments')],
-  [r.header.sample ? btn('see it as the landlord', () => { location.href = link }) : btn('copy my proof link', copy('copy my proof link', link)), quiet('change what i show', () => choose(i))])
+  [r.header.sample ? btn('see it as the landlord', () => { location.href = link }) : btn('copy my proof link', copy('copy my proof link', link)), quiet('make it a paper document', () => paper(i, link)), quiet('change what i show', () => choose(i))])
+})
+const code = text => {
+  const q = encodeQR(text, 'raw', { ecc: 'low', border: 4 }), ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), d = document.createElementNS(ns, 'path')
+  for (const [k, v] of Object.entries({ viewBox: `0 0 ${q.length} ${q.length}`, class: 'qr', role: 'img', 'aria-label': 'code that opens this proof', 'shape-rendering': 'crispEdges' })) s.setAttribute(k, v)
+  d.setAttribute('d', q.flatMap((line, y) => line.map((on, x) => on ? `M${x} ${y}h1v1h-1z` : '')).join('')); d.setAttribute('fill', '#000'); s.append(d); return s
+}
+// formal paper keeps normal capitals, it goes to embassies and banks.
+const paper = go((i, link) => {
+  const m = store.get('mine', [])[i], r = m.record, H = r.header, shown = m.on.map(k => r.payments[k]).sort((a, b) => a.date.localeCompare(b.date)), date = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), fits = link.length <= 2600
+  show('for you', H.sample, [el('div', { class: 'off-paper' }, h('your paper copy'), p('print it, or save it as a pdf')),
+    el('div', { class: 'paper' }, H.sample && el('p', { class: 'mark' }, 'SAMPLE: not a real person or company'), el('h2', {}, 'Record of pay'), el('p', {}, `Name: ${H.worker}`), el('p', {}, `Paid by: ${H.company}${H.domain ? ` (${H.domain})` : ''}`),
+      el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Date paid'), el('th', {}, 'Amount'))), el('tbody', {}, shown.map(x => el('tr', {}, el('td', {}, date(x.date)), el('td', {}, cash(x.amount, x.token).toUpperCase()))), el('tr', { class: 'sum' }, el('td', {}, 'Total'), el('td', {}, total(shown).toUpperCase())))),
+      el('p', {}, 'USDC and USDT are digital dollars. Each is designed to stay worth one US dollar.'),
+      el('p', {}, fits ? 'Paper can be edited, so please check this record. Scan the code with a phone camera. It opens a page that checks the company signature and shows the true amounts. It is free and needs no account.' : 'Paper can be edited, so please check this record. Open the link sent with this document. It checks the company signature and shows the true amounts. It is free and needs no account.'),
+      fits && code(link))],
+  [btn('print or save as pdf', () => window.print()), quiet('back', () => ready(i))])
 })
 function trySample() {
   const src = { chain: 'sample', from: 'sample payer', to: 'sample worker' }
@@ -194,24 +211,24 @@ const year = go(() => show('for companies', false, [h('who needs a 1099 for 2026
   const r = await post('/api/year', { text: val('from') }), list = payees(r.payments)
   if (!list.length) throw plain(r.missing.length ? `no payments found, but we could not fully read ${r.missing.join(', ')}` : 'this wallet sent no usdc or usdt in 2026')
   people({ ...r, list, kind: {} })
-})), quiet('back', home)]))
-const gap = r => r.missing.length ? card(point(null, 'this list is not complete', `we could not fully read ${r.missing.join(', ')}, check those yourself`)) : null
+})), quiet('back', () => home())]))
+const gap = r => r.missing.join() === 'x layer' ? note('payments on x layer are not counted yet, add those yourself') : r.missing.length ? card(point(null, 'this list is not complete', `we could not fully read ${r.missing.join(', ')}, check those yourself`)) : null
 const people = go((r, all = false) => {
   const big = r.list.filter(x => x.over), rest = r.list.filter(x => !x.over), seen = all ? r.list : big
   show('for companies', false, [h(big.length ? `${big.length === 1 ? '1 wallet' : `${big.length} wallets`} got ${LIMIT} or more` : `nobody got ${LIMIT} or more`), p(big.length ? 'tell us who they are' : `you paid ${things(r.list.length, 'wallet')} in 2026`), gap(r),
     ...seen.slice(0, 200).map(x => el('div', { class: 'card who' }, row(short(x.to), `${things(x.count, 'payment')}, last ${day(x.last)}`, cash(x.total, 'usd')),
-      x.over && el('div', { class: 'pick', role: 'group', 'aria-label': `who is ${short(x.to)}` }, Object.entries(KINDS).map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String(r.kind[x.to] === k), onclick: e => { r.kind[x.to] = k; for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)) } }, t)))))],
+      x.over && el('div', { class: 'pick', role: 'group', 'aria-label': `who is ${short(x.to)}` }, Object.entries(KINDS).map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String(r.kind[x.to] === k), onclick: e => { oops(''); r.kind[x.to] = k; for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)) } }, t)))))],
   [big.length ? btn('show what to file', () => { const left = big.filter(x => !r.kind[x.to]).length; left ? oops(`${left} left to choose`) : result(r) }) : btn('check another wallet', year), !all && rest.length ? quiet(`show ${things(rest.length, 'smaller one')}`, () => people(r, true)) : quiet('back', year)])
 })
 const result = go(r => {
   const s = summary(r.list, r.kind)
   const save = () => { const url = URL.createObjectURL(new Blob([sheet(r)], { type: 'text/csv' })); el('a', { href: url, download: '1099-check-2026.csv' }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000) }
-  show('for companies', false, [badge(r.missing.length ? 'warn' : 'good'), h(s.us.length ? `${s.us.length} may need a 1099-nec` : 'no 1099-nec from this wallet'), p(s.us.length ? 'send it to them and the irs by 1 february 2027' : 'based on what you told us'), gap(r),
+  show('for companies', false, [badge(r.missing.some(m => m !== 'x layer') ? 'warn' : 'good'), h(s.us.length ? `${s.us.length} may need a 1099-nec` : 'no 1099-nec from this wallet'), p(s.us.length ? 'send it to them and the irs by 1 february 2027' : 'based on what you told us'), gap(r),
     s.us.length ? card(s.us.map(x => row(short(x.to), 'ask for their w-9 if you do not have it', cash(x.total, 'usd')))) : null,
     s.abroad.length ? card(point(true, `${s.abroad.length} outside the us`, 'usually no 1099, keep a w-8ben from each')) : null,
     p('usdc and usdt are counted as one dollar each. most corporations are exempt. add up pay from your other wallets and banks too, and ask your tax person before you file')],
   [btn('save the list', save), quiet('change my answers', () => people(r))])
 })
 
-const route = () => { clearInterval(timer); const t = location.hash.slice(1), at = location.pathname.replace(/\/$/, ''); at === '/sign' ? company(t) : at === '/p' ? reader(t) : at === '/year' ? year() : home() }
+const route = () => { clearInterval(timer); const t = location.hash.slice(1), at = location.pathname.replace(/\/$/, ''); at === '/sign' ? company(t) : at === '/p' ? reader(t) : at === '/year' ? year() : home(/^w=[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(t) ? t.slice(2) : '') }
 addEventListener('hashchange', route); route()

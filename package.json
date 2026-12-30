@@ -19,6 +19,7 @@
     "@noble/post-quantum": "0.7.1",
     "@scure/base": "2.5.1",
     "esbuild": "0.28.2",
+    "qr": "0.7.3",
     "viem": "^2.21.0"
   }
 }

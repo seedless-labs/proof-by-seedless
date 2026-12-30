@@ -30,7 +30,7 @@ export function show(who, sample, body, foot = []) {
   app.replaceChildren(
     el('header', {}, el('a', { href: '/', class: 'logo' }, el('b', {}, 'proof'), ' by seedless'), el('span', {}, who)),
     ...(sample ? [el('div', { class: 'sample' }, 'sample: not a real person or company')] : []),
-    el('main', {}, body), el('p', { id: 'err', role: 'alert' }), el('footer', {}, foot))
+    el('main', {}, body), el('footer', {}, el('p', { id: 'err', role: 'alert' }), foot))
   scrollTo(0, 0); if (!first) app.querySelector('h1')?.focus({ preventScroll: true }); first = false
 }
 export const oops = t => { const e = document.getElementById('err'); if (e) e.textContent = t ?? '' }

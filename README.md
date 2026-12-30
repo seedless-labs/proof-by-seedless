@@ -38,6 +38,14 @@ A company also saves a backup key. It can take back a record or stop a lost key,
 
 There is no database. Shared data sits after the # in a link, which browsers do not send to servers.
 
+## for companies: the 1099 check
+
+`/year` adds up what one wallet paid each person in 2026 and shows who got $2,000 or more. The company marks who is a US contractor and saves the list. If a network could not be read to the end, the page says so. X Layer is not counted yet.
+
+## on paper
+
+A worker can print the proof as a one-page document. Its code opens the live check, because paper can be edited.
+
 ## limits
 
 - A worker could pay themselves from a second wallet. So until the company's website confirms the key, the reader is told that we could not confirm who the payer is.
