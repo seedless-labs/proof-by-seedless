@@ -1,0 +1,7 @@
+// runs our compiled contract against X Layer's real precompile without deploying or paying (eth_call with a code override).
+import { bytesToHex, encodeFunctionData, decodeErrorResult } from 'viem'
+import { pub, abi, artifact, message, SIGN, newCompanyKey, signMessage } from '../lib/chain.mjs'
+const address = '0x000000000000000000000000000000000000bEEF', code = artifact().deployedBytecode.object
+const k = newCompanyKey(), other = newCompanyKey(), root = '0x' + '22'.repeat(32), pk = bytesToHex(k.publicKey), sig = bytesToHex(signMessage(k.secretKey, message(SIGN, address, root)))
+const run = async args => { const r = await fetch('https://rpc.xlayer.tech', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: address, data: encodeFunctionData({ abi, functionName: 'sign', args }), gas: '0x4c4b40' }, 'latest', { [address]: { code } }] }) }).then(r => r.json()); return r.error ? (r.error.data ? decodeErrorResult({ abi, data: r.error.data }).errorName : r.error.message) : 'accepted' }
+for (const [name, args, want] of [['real signature', [root, pk, sig], 'accepted'], ['edited record', ['0x' + '33'.repeat(32), pk, sig], 'InvalidSignature'], ['another company key', [root, bytesToHex(other.publicKey), sig], 'InvalidSignature'], ['short key', [root, '0x00', sig], 'WrongLength']]) { const got = await run(args); console.log(got === want ? 'PASS' : 'FAIL', name, '->', got); if (got !== want) process.exitCode = 1 }
