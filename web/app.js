@@ -92,7 +92,7 @@ async function company(hash) {
   let r; try { r = await unpack(hash); r.root = rootOf(r.header, r.payments); if (!r.payments[0].source.from) throw 0 } catch { return broken('this link is damaged', 'ask for a new one, part of it may be missing') }
   look(r)
 }
-const look = go(r => show('for companies', r.header.sample, [h(`${r.header.worker} wants you to confirm their pay`), p('check it, then sign once'),
+const look = go(r => show('for companies', r.header.sample, [h(`${r.header.worker} wants you to confirm their pay`), p(`${total(r.payments)} in ${things(r.payments.length, 'payment')} from ${r.header.company}. check it, then sign once`),
   card(paid(r.payments)), card(row('from', null, r.header.company), r.header.domain && row('website', null, r.header.domain), row('total', null, total(r.payments)))],
 [btn('yes, we paid this', () => prove(r)), quiet('something is wrong', () => wrong(r))]))
 const wrong = go(r => { const note = `hi ${r.header.worker}, something is off in the pay record you sent us. please check the payments, names and website, then send a new link`
