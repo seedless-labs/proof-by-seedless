@@ -2,7 +2,7 @@
   "buildCommand": "node scripts/build.mjs",
   "outputDirectory": "web/dist",
   "functions": { "api/*.js": { "maxDuration": 60, "includeFiles": "deployment.json" } },
-  "rewrites": [{ "source": "/(sign|p)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/(sign|p|year)", "destination": "/index.html" }],
   "headers": [{ "source": "/(.*)", "headers": [
     { "key": "content-security-policy", "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://rpc.xlayer.tech https://cloudflare-dns.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
     { "key": "referrer-policy", "value": "no-referrer" },

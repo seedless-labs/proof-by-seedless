@@ -1,6 +1,7 @@
 /* global PROOF_REGISTRY */
 import { createRecord, share, rootOf, rootOfShared } from '../lib/record.mjs'
 import { pub, abi, ZERO, SIGN, message, newSeed, keyFrom, askPrecompile, walletMessage, cleanDomain, websiteConfirms, DNS_NAME, dnsLine } from '../lib/pq.mjs'
+import { payees, summary, sheet, LIMIT } from '../lib/year.mjs'
 import { pack, unpack } from './link.js'
 import { wallets } from './wallets.js'
 import { el, h, p, badge, card, row, note, point, btn, quiet, field, val, show, oops, busy, plain, copy, day, cash, total, short, things, post } from './ui.js'
@@ -23,7 +24,7 @@ const home = go(() => {
     field('link', 'payment link or your wallet address', { placeholder: 'paste it here', onkeydown: e => { if (e.key === 'Enter') document.querySelector('.main').click() } }),
     note('we never ask for your keys, and we never move your money'),
     mine.length ? card(mine.map((m, i) => el('button', { class: 'row', type: 'button', onclick: () => open(i) }, el('div', { class: 'grow' }, el('b', {}, m.record.header.company), el('small', {}, things(m.record.payments.length, 'payment'))), el('b', {}, m.signed ? 'signed' : 'waiting')))) : null,
-  ], [btn('find my payments', busy('looking…', lookup)), quiet('try it with a sample', trySample)])
+  ], [btn('find my payments', busy('looking…', lookup)), quiet('try it with a sample', trySample), el('a', { class: 'quiet', href: '/year' }, 'i run a company: 1099 check')])
 })
 async function lookup() {
   if (!val('link')) throw plain('paste a payment link or your wallet address first')
@@ -184,5 +185,33 @@ const how = v => {
     p(`we check payments, wallets and websites, not company papers. to be extra sure, call ${c}`)], [btn('back to the answer', () => answer(v))])
 }
 
-const route = () => { clearInterval(timer); const t = location.hash.slice(1), at = location.pathname.replace(/\/$/, ''); at === '/sign' ? company(t) : at === '/p' ? reader(t) : home() }
+// ---------- company, end of year ----------
+const KINDS = { us: 'us contractor', abroad: 'not in the us', other: 'not a contractor' }
+const year = go(() => show('for companies', false, [h('who needs a 1099 for 2026?'), p('paste the wallet your company pays from, we add up what each person got'),
+  field('from', 'company wallet address', { placeholder: 'paste it here', onkeydown: e => { if (e.key === 'Enter') document.querySelector('.main').click() } }), note('we only read what is already public, nothing is saved')],
+[btn('check 2026', busy('adding it up…', async () => {
+  if (!val('from')) throw plain('paste the wallet address first')
+  const r = await post('/api/year', { text: val('from') }), list = payees(r.payments)
+  if (!list.length) throw plain(r.missing.length ? `no payments found, but we could not fully read ${r.missing.join(', ')}` : 'this wallet sent no usdc or usdt in 2026')
+  people({ ...r, list, kind: {} })
+})), quiet('back', home)]))
+const gap = r => r.missing.length ? card(point(null, 'this list is not complete', `we could not fully read ${r.missing.join(', ')}, check those yourself`)) : null
+const people = go((r, all = false) => {
+  const big = r.list.filter(x => x.over), rest = r.list.filter(x => !x.over), seen = all ? r.list : big
+  show('for companies', false, [h(big.length ? `${big.length === 1 ? '1 wallet' : `${big.length} wallets`} got ${LIMIT} or more` : `nobody got ${LIMIT} or more`), p(big.length ? 'tell us who they are' : `you paid ${things(r.list.length, 'wallet')} in 2026`), gap(r),
+    ...seen.slice(0, 200).map(x => el('div', { class: 'card who' }, row(short(x.to), `${things(x.count, 'payment')}, last ${day(x.last)}`, cash(x.total, 'usd')),
+      x.over && el('div', { class: 'pick', role: 'group', 'aria-label': `who is ${short(x.to)}` }, Object.entries(KINDS).map(([k, t]) => el('button', { type: 'button', 'aria-pressed': String(r.kind[x.to] === k), onclick: e => { r.kind[x.to] = k; for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)) } }, t)))))],
+  [big.length ? btn('show what to file', () => { const left = big.filter(x => !r.kind[x.to]).length; left ? oops(`${left} left to choose`) : result(r) }) : btn('check another wallet', year), !all && rest.length ? quiet(`show ${things(rest.length, 'smaller one')}`, () => people(r, true)) : quiet('back', year)])
+})
+const result = go(r => {
+  const s = summary(r.list, r.kind)
+  const save = () => { const url = URL.createObjectURL(new Blob([sheet(r)], { type: 'text/csv' })); el('a', { href: url, download: '1099-check-2026.csv' }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000) }
+  show('for companies', false, [badge(r.missing.length ? 'warn' : 'good'), h(s.us.length ? `${s.us.length} may need a 1099-nec` : 'no 1099-nec from this wallet'), p(s.us.length ? 'send it to them and the irs by 1 february 2027' : 'based on what you told us'), gap(r),
+    s.us.length ? card(s.us.map(x => row(short(x.to), 'ask for their w-9 if you do not have it', cash(x.total, 'usd')))) : null,
+    s.abroad.length ? card(point(true, `${s.abroad.length} outside the us`, 'usually no 1099, keep a w-8ben from each')) : null,
+    p('usdc and usdt are counted as one dollar each. most corporations are exempt. add up pay from your other wallets and banks too, and ask your tax person before you file')],
+  [btn('save the list', save), quiet('change my answers', () => people(r))])
+})
+
+const route = () => { clearInterval(timer); const t = location.hash.slice(1), at = location.pathname.replace(/\/$/, ''); at === '/sign' ? company(t) : at === '/p' ? reader(t) : at === '/year' ? year() : home() }
 addEventListener('hashchange', route); route()
