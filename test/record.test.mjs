@@ -15,7 +15,7 @@ test('hidden payments do not appear in the shared file', () => {
 })
 test('any edit changes the root or fails', () => {
   const r = make(5)
-  const edits = [f => f.shown[0].payment.amount = '9000.00', f => f.shown[0].payment.date = '2026-01-01', f => f.header.worker = 'someone else', f => f.header.company = 'x', f => f.header.sample = false, f => f.count = 6, f => f.count = 2, f => f.shown[0].index = 0, f => f.shown[0].path[0] = '00'.repeat(32), f => f.shown[0].path.pop()]
+  const edits = [f => f.shown[0].payment.amount = '9000.00', f => f.shown[0].payment.date = '2026-01-01', f => f.header.worker = 'someone else', f => f.header.company = 'x', f => f.header.domain = 'evil.com', f => f.header.sample = false, f => f.count = 6, f => f.count = 2, f => f.shown[0].index = 0, f => f.shown[0].path[0] = '00'.repeat(32), f => f.shown[0].path.pop()]
   for (const e of edits) {
     const f = structuredClone(share(r, [1])); e(f)
     let got; try { got = rootOfShared(f) } catch { got = 'rejected' }
