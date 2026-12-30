@@ -30,6 +30,7 @@ Only hashes, the company's public key and the signature go on chain. A company c
 
 ## limits
 
+- Shared files hide wallet addresses and transactions, because an address would reveal the hidden months. So the reader relies on the company's signature for where the money came from.
 - A valid signature proves a key signed the record. Tying that key to a real company is the web app's job.
 - The precompile exists only on X Layer, so the Solidity tests use a stand-in. `node scripts/dry-run.mjs` runs the compiled contract against the real one for free.
 - The contract has not had an outside audit.
