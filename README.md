@@ -6,34 +6,47 @@ People paid in crypto have no payslip. A company signs their pay record, X Layer
 
 Built by seedless labs from 30 December 2026. Seedless, our payout app, existed before that date. Everything in this repo is new.
 
-## what is live
+## where it stands
 
-The registry contract, the pay record format, and the sign and verify scripts. The web app is next.
+Built: the contracts, the payment reader, the server checks and the web app. The contracts go live on X Layer mainnet next, and this section will carry the links.
 
-## check it yourself
-
-No account, key or money needed.
+## try it
 
     npm install
-    npm run verify
+    ~/.foundry/bin/forge build
+    npm run build
+    npm run dev
 
-This reads our transaction from X Layer, rebuilds the record from the shared payments, asks the ML-DSA-65 precompile again, then edits one amount and shows it is refused.
+Open http://127.0.0.1:8792 and press "try it with a sample". You go through as the worker, the company and the landlord. The sample signs with a real ML-DSA-65 key and asks X Layer mainnet to check it, with no wallet and no money. Reading real payments needs a free Alchemy key in `ALCHEMY_KEY`.
+
+    npm run rehearse
+
+runs the compiled contracts against X Layer's real precompile through eth_call: sign, check, payday, and what must be refused.
 
 ## how it works
 
-1. A pay record is a list of payments. Each gets a random salt and becomes a leaf in a hash tree.
-2. The company signs the root with an ML-DSA-65 key (FIPS 204). The signature is tied to this action, chain and contract.
-3. `ProofRegistry.sign` sends key, signature and message to the precompile at `0x786c617965720000000000000000000000000100` and stores the result.
-4. The worker shares chosen payments. The rest stay as hashes, so the reader sees "2 of 4" and nothing about the other two.
+1. The worker pastes a payment link. We read USDC and USDT payments from Solana, Ethereum, Base, Polygon, Arbitrum, BNB Chain and X Layer. Nobody types an amount.
+2. Payments become salted leaves in a hash tree with one root.
+3. The company opens the link and approves with the wallet that paid. That approval names its ML-DSA-65 (FIPS 204) key.
+4. The company key signs the root. Our server checks each payment again on its own chain, checks the wallet approval, and pays the X Layer fee.
+5. `ProofRegistry` asks the precompile at `0x786c617965720000000000000000000000000100` to check the signature, then stores the time. A second quantum-safe signature records that the payments and paying wallet were checked.
+6. The worker chooses payments to share. The reader's browser rebuilds the root, asks X Layer, and looks for the company's key in the company's own website settings (a DNS TXT record at `_proof`).
 
-Only hashes, the company's public key and the signature go on chain. A company can take back a record.
+A company also saves a backup key. It can take back a record or stop a lost key, and it can never sign.
+
+`Payday` holds a company's pay on X Layer and releases it only when the company's quantum-safe key signs the exact list. It has no owner and no admin.
+
+There is no database. Shared data sits after the # in a link, which browsers do not send to servers.
 
 ## limits
 
-- Shared files hide wallet addresses and transactions, because an address would reveal the hidden months. So the reader relies on the company's signature for where the money came from.
-- A valid signature proves a key signed the record. Tying that key to a real company is the web app's job.
-- The precompile exists only on X Layer, so the Solidity tests use a stand-in. `node scripts/dry-run.mjs` runs the compiled contract against the real one for free.
-- The contract has not had an outside audit.
+- A worker could pay themselves from a second wallet. So until the company's website confirms the key, the reader is told that we could not confirm who the payer is.
+- Shared files hide wallet addresses and transactions, because an address would reveal the hidden months. So the reader relies on our check, made when the company signed, that the payments exist.
+- Payments and the paying wallet's approval use the chains' normal signatures. The company signature and our check are the quantum-safe parts.
+- The company key lives in the company's browser.
+- `Payday` is a contract only. It has no screen yet.
+- The precompile exists only on X Layer, so the Solidity tests use a stand-in. The rehearsal uses the real one.
+- The contracts have not had an outside audit.
 
 ## tests
 

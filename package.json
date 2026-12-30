@@ -5,9 +5,10 @@
   "type": "module",
   "description": "get paid in crypto, prove it anywhere",
   "scripts": {
-    "test": "node --test test/*.test.mjs && ${FORGE:-forge} test",
-    "sign": "node scripts/sign.mjs",
-    "verify": "node scripts/verify.mjs"
+    "build": "node scripts/build.mjs",
+    "dev": "node --env-file-if-exists=.env.local scripts/dev.mjs",
+    "rehearse": "node scripts/dry-run.mjs",
+    "test": "${FORGE:-forge} test && node --test test/*.test.mjs"
   },
   "engines": {
     "node": ">=20.19.0"
