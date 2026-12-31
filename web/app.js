@@ -143,7 +143,7 @@ const backup = go((r, wallet) => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' })); el('a', { href: url, download: 'proof-backup-key.json' }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000)
     done = true; const b = document.querySelector('.main'); b.textContent = 'i saved it, continue'
   }
-  show('for companies', r.header.sample, [h('save your backup key'), p('we made a second key in this browser to sign the proof. this file is its backup, so keep it somewhere else'),
+  show('for companies', r.header.sample, [h('save your backup key'), p('we made a second key in this browser to sign the proof. if it is ever lost or stolen, this file is how you stop it, so keep it somewhere else'),
     card(point(true, 'why a second key?', 'a quantum computer could one day fake a wallet signature. this key is built to stand up to that'), point(true, 'it can stop a stolen key', 'and take back what was signed'), point(true, "it can't sign for you", 'so it is safe to hand to a partner'), point(true, 'we never see it', "so we can't replace it either"))],
   [btn('save backup key', busy('saving…', async () => { if (!done) return save(); store.set(slot, k); confirm(r, wallet, k) })), quiet('back', () => prove(r))])
 })
