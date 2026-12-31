@@ -17,6 +17,8 @@ Live on X Layer mainnet (chain 196) since 31 December 2026:
 
 Both addresses and their transactions are in `deployment.json`.
 
+First real record, signed 31 December 2026: [0x54f68310…1a5c](https://web3.okx.com/explorer/x-layer/evm/tx/0x54f68310b568225f991fd5a4f69ca6ca2433c6a5609fe6c352f8f803a79b1a5c). It covers one payment Seedless Labs made for design work, approved by the wallet that sent it. The chain holds no name and no amount.
+
 ## try it
 
     npm install
