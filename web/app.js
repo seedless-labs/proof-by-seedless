@@ -2,6 +2,7 @@
 import { createRecord, share, rootOf, rootOfShared } from '../lib/record.mjs'
 import { pub, abi, ZERO, SIGN, message, newSeed, keyFrom, askPrecompile, walletMessage, cleanDomain, websiteConfirms, DNS_NAME, dnsLine } from '../lib/pq.mjs'
 import { payees, summary, sheet, LIMIT } from '../lib/year.mjs'
+import { txLink } from '../lib/explorer.mjs'
 import encodeQR from 'qr'
 import { pack, unpack } from './link.js'
 import { wallets } from './wallets.js'
@@ -15,6 +16,9 @@ const store = {
 let timer
 const go = f => (...a) => { clearInterval(timer); return f(...a) }
 const paid = list => list.map(x => row(day(x.date), x.source?.chain && !x.source.tx.startsWith('sample') ? `on ${x.source.chain}` : null, cash(x.amount, x.token)))
+// the company can open each payment and check it without trusting us
+const checkable = list => list.map(x => { const url = txLink(x.source), amount = cash(x.amount, x.token)
+  return url ? el('a', { class: 'row', href: url, target: '_blank', rel: 'noopener noreferrer' }, el('div', { class: 'grow' }, el('b', {}, day(x.date)), el('small', {}, `on ${x.source.chain}, see the transaction`)), el('b', { class: 'num' }, amount)) : row(day(x.date), x.source.chain === 'sample' ? 'sample payment' : `on ${x.source.chain}`, amount) })
 
 // ---------- worker ----------
 let draft = []
@@ -62,8 +66,8 @@ const open = i => { const m = store.get('mine', [])[i]; return m.signed ? choose
 const ask = async r => `${location.origin}/sign#${await pack({ header: r.header, payments: r.payments })}`
 const wait = go(i => {
   const { record: r } = store.get('mine', [])[i], sample = r.header.sample
-  show('for you', sample, [h('send this to your company'), p("they check the list and sign once, it's free for them"),
-    card(row(r.header.company, `${things(r.payments.length, 'payment')} to sign`, 'waiting')), note('anyone with this link can see these payments, so send it only to them')],
+  show('for you', sample, [h('send this to your company'), p("they check the list and sign it, it's free for them"),
+    card(paid(r.payments), row('total', things(r.payments.length, 'payment'), total(r.payments))), card(row(r.header.company, null, 'waiting to sign')), note('anyone with this link can see these payments, so send it only to them')],
   sample ? [btn('see it as the company', async () => { location.href = await ask(r) })] : [btn('copy link for my company', copy('copy link for my company', () => ask(r))), quiet('back to my proofs', () => home())])
   if (sample || !REGISTRY) return
   const look = async () => { const [k] = await pub.readContract({ address: REGISTRY, abi, functionName: 'companyFor', args: [r.root] }); if (k !== ZERO) { update(i, { signed: true }); choose(i) } }
@@ -111,8 +115,8 @@ async function company(hash) {
   let r; try { r = await unpack(hash); r.root = rootOf(r.header, r.payments); if (!r.payments[0].source.from) throw 0 } catch { return broken('this link is damaged', 'ask for a new one, part of it may be missing') }
   look(r)
 }
-const look = go(r => show('for companies', r.header.sample, [h(`${r.header.worker} wants you to confirm their pay`), p(`${total(r.payments)} in ${things(r.payments.length, 'payment')} from ${r.header.company}. check it, then sign once`),
-  card(paid(r.payments)), card(row('from', null, r.header.company), r.header.domain && row('website', null, r.header.domain), row('total', null, total(r.payments)))],
+const look = go(r => show('for companies', r.header.sample, [h(`${r.header.worker} wants you to confirm their pay`), p(`${total(r.payments)} in ${things(r.payments.length, 'payment')} from ${r.header.company}. check it, then sign`),
+  card(checkable(r.payments)), r.header.sample && p('on a real one, each payment shows its chain and opens the transaction'), card(row('from', null, r.header.company), r.header.domain && row('website', null, r.header.domain), row('total', null, total(r.payments)))],
 [btn('yes, we paid this', () => prove(r)), quiet('something is wrong', () => wrong(r))]))
 const wrong = go(r => { const note = `hi ${r.header.worker}, something is off in the pay record you sent us. please check the payments, names and website, then send a new link`
   show('for companies', r.header.sample, [h("don't sign it"), p('nothing is signed. send this note back and ask for a new link'), card(row(note))], [btn('copy the note', copy('copy the note', note)), quiet('back', () => look(r))]) })
@@ -120,7 +124,7 @@ const prove = go(r => {
   const chain = r.payments[0].source.chain, found = r.header.sample ? [] : wallets(chain)
   const nothing = !r.header.sample && !found.length
   show('for companies', r.header.sample, [h(nothing ? 'open this in your wallet' : 'show that it was you'), p(nothing ? `copy this link and open it in the browser inside the ${chain} wallet that paid ${r.header.worker}` : `connect the wallet that paid ${r.header.worker}`),
-    card(point(true, 'no money moves', 'you only sign a message'), point(true, "it's free", 'we cover the network fee'), point(true, 'only the paying wallet works', 'so nobody can sign as you'))],
+    card(point(true, 'no money moves', 'you only sign messages'), point(true, 'two signatures, one visit', 'your wallet shows you really paid, then a quantum-safe key signs the proof'), point(true, "it's free", 'we cover the network fee'), point(true, 'only the paying wallet works', 'so nobody can sign as you'))],
   r.header.sample ? [btn('connect the sample wallet', () => backup(r, null)), quiet('back', () => look(r))]
     : nothing ? [btn('copy this link', copy('copy this link', location.href)), quiet('back', () => look(r))]
     : [...found.map((w, i) => (i ? quiet : btn)(`connect ${w.name}`, busy('check your wallet…', async () => {
@@ -139,8 +143,8 @@ const backup = go((r, wallet) => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' })); el('a', { href: url, download: 'proof-backup-key.json' }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000)
     done = true; const b = document.querySelector('.main'); b.textContent = 'i saved it, continue'
   }
-  show('for companies', r.header.sample, [h('save your backup key'), p('your signing key stays in this browser. keep this backup somewhere else, in case it is ever lost or stolen'),
-    card(point(true, 'it can stop a stolen key', 'and take back what was signed'), point(true, "it can't sign for you", 'so it is safe to hand to a partner'), point(true, 'we never see it', "so we can't replace it either"))],
+  show('for companies', r.header.sample, [h('save your backup key'), p('we made a second key in this browser to sign the proof. if it is ever lost or stolen, this file is how you stop it, so keep it somewhere else'),
+    card(point(true, 'why a second key?', 'a quantum computer could one day fake a wallet signature. this key is built to stand up to that'), point(true, 'it can stop a stolen key', 'and take back what was signed'), point(true, "it can't sign for you", 'so it is safe to hand to a partner'), point(true, 'we never see it', "so we can't replace it either"))],
   [btn('save backup key', busy('saving…', async () => { if (!done) return save(); store.set(slot, k); confirm(r, wallet, k) })), quiet('back', () => prove(r))])
 })
 const confirm = go((r, wallet, k) => show('for companies', r.header.sample, [h('last step: sign'), p(wallet ? 'your wallet will show these words. it moves no money' : 'this signs with a real quantum-safe key and asks x layer to check it, for free'),
