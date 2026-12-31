@@ -1,0 +1,11 @@
+{
+  "chainId": 196,
+  "registry": {
+    "address": "0xa9ecce8d1fa6276fbe4fcce5de33f240ae537894",
+    "tx": "0x745da42aed0128751946885ac77d564f7ccd338a83e8c12f4623f38fe4285ae9"
+  },
+  "payday": {
+    "address": "0x5999193efa7bab77d411b29dc563a729c7c54e31",
+    "tx": "0x4ba8c65c5d047eebf1d27e4ea26b03cf6229b653cbb25b56f728c215294b06d5"
+  }
+}

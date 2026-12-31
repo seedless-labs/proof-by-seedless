@@ -8,7 +8,14 @@ Built by seedless labs from 30 December 2026. Seedless, our payout app, existed 
 
 ## where it stands
 
-Built: the contracts, the payment reader, the server checks and the web app. The contracts go live on X Layer mainnet next, and this section will carry the links.
+Built: the contracts, the payment reader, the server checks and the web app.
+
+Live on X Layer mainnet (chain 196) since 31 December 2026:
+
+- `ProofRegistry`: [0xa9ecce8d1fa6276fbe4fcce5de33f240ae537894](https://web3.okx.com/explorer/x-layer/evm/address/0xa9ecce8d1fa6276fbe4fcce5de33f240ae537894)
+- `Payday`: [0x5999193efa7bab77d411b29dc563a729c7c54e31](https://web3.okx.com/explorer/x-layer/evm/address/0x5999193efa7bab77d411b29dc563a729c7c54e31)
+
+Both addresses and their transactions are in `deployment.json`.
 
 ## try it
 
